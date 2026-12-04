@@ -100,7 +100,8 @@ Employee statement · balances of all employees · spend by category / client / 
   2. Region: **Frankfurt** (closest to Cairo).
   3. When the office's account is ready, **transfer the project** to their Organization (Supabase supports moving a project between organizations without losing data).
 - Do not create a separate email "for the office" that only the developer controls.
-- **Current project (Dec 5, 2026):** "Prime Accounting", ref `fuvulrgozbzwqhllrnxl`, organization `fqgyiiopznnccxyasbfu`, region **eu-west-1 (Ireland)**, not Frankfurt as planned. Migrations `initial_schema` and `lock_rls_auto_enable` are applied, and the categories are seeded.
+- **Current project (Dec 5, 2026):** "Prime Accounting Custody", ref `rfkzscdnqlgmbbnwiaxs`, region **eu-central-1 (Frankfurt)**, organization `fqgyiiopznnccxyasbfu` ("Zaher", free plan). Migrations `initial_schema` and `lock_rls_auto_enable` are applied, and the categories are seeded.
+- An earlier project in the same organization, "Prime Accounting" (`fuvulrgozbzwqhllrnxl`, Ireland), has the same schema but is **not used**. Do not point the app at it.
 - **Auth settings to set in the dashboard:** turn off "Allow new users to sign up" (only admins create accounts) and turn off "Confirm email" (logins use `<phone>@prime.local`).
 - The free plan pauses inactive projects. Move to the paid plan (office's card) before employees start using the system.
 

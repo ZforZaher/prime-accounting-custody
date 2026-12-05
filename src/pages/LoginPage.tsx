@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router'
-import { Button, Notice, TextField, Wordmark } from '../components/ui'
+import { Button, Notice, PasswordField, TextField, Wordmark } from '../components/ui'
 import { useAuth } from '../lib/auth'
+import { hasArabic } from '../lib/password'
 import { normalizePhone, PHONE_RE } from '../lib/supabase'
 
 export function LoginPage() {
@@ -62,14 +63,17 @@ export function LoginPage() {
             error={phoneError}
             required
           />
-          <TextField
+          <PasswordField
             label="كلمة المرور"
             name="password"
-            type="password"
             autoComplete="current-password"
-            dir="ltr"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            hint={
+              hasArabic(password) ? (
+                <span className="text-amber-700">لوحة المفاتيح على العربي. كلمات المرور تُكتب بالإنجليزية عادةً</span>
+              ) : null
+            }
             required
           />
 

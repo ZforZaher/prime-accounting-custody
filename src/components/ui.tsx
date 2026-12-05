@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
+import { useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
 
 export function Wordmark({ inverted = false }: { inverted?: boolean }) {
   return (
@@ -67,6 +67,72 @@ export function TextField({
         <p className="mt-1.5 text-sm text-navy/60">{hint}</p>
       ) : null}
     </div>
+  )
+}
+
+/** Password input with a show/hide toggle. Typed left-to-right, like the password itself. */
+export function PasswordField({
+  label,
+  hint,
+  error,
+  id,
+  className = '',
+  ...props
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { label: string; hint?: ReactNode; error?: string | null }) {
+  const [visible, setVisible] = useState(false)
+  const fieldId = id ?? props.name
+  return (
+    <div className={className}>
+      <label htmlFor={fieldId} className="mb-1.5 block text-sm font-medium text-navy">
+        {label}
+      </label>
+      <div className="relative">
+        <input
+          id={fieldId}
+          {...props}
+          type={visible ? 'text' : 'password'}
+          dir="ltr"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          aria-invalid={error ? true : undefined}
+          className={`block min-h-12 w-full rounded-xl border bg-white py-2 pr-3.5 pl-12 text-base text-navy-900 placeholder:text-navy/35 focus:outline-2 focus:outline-offset-0 focus:outline-navy ${error ? 'border-brand-red' : 'border-navy-100'}`}
+        />
+        <button
+          type="button"
+          onClick={() => setVisible((v) => !v)}
+          aria-label={visible ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+          aria-pressed={visible}
+          className="absolute inset-y-0 left-0 grid w-12 place-items-center rounded-l-xl text-navy/50 hover:text-navy focus-visible:outline-2 focus-visible:outline-navy"
+        >
+          {visible ? <EyeOffIcon /> : <EyeIcon />}
+        </button>
+      </div>
+      {error ? (
+        <p className="mt-1.5 text-sm text-brand-red">{error}</p>
+      ) : hint ? (
+        <p className="mt-1.5 text-sm text-navy/60">{hint}</p>
+      ) : null}
+    </div>
+  )
+}
+
+function EyeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" strokeLinejoin="round" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  )
+}
+
+function EyeOffIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+      <path d="M3 3l18 18" strokeLinecap="round" />
+      <path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.1 4M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6" strokeLinejoin="round" />
+      <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+    </svg>
   )
 }
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Button, Notice, TextField } from '../../components/ui'
 import { adminUsers, temporaryPassword } from '../../lib/adminUsers'
 import { useAuth, type Profile, type Role } from '../../lib/auth'
+import { passwordProblem } from '../../lib/password'
 import { normalizePhone, PHONE_RE, supabase } from '../../lib/supabase'
 
 interface Branch {
@@ -164,9 +165,12 @@ function CreateAccountForm({ branches, onCreated }: { branches: Branch[]; onCrea
   const [phone, setPhone] = useState('')
   const [role, setRole] = useState<Role>('employee')
   const [branchId, setBranchId] = useState('')
+  const [password, setPassword] = useState(() => temporaryPassword())
   const [phoneError, setPhoneError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+
+  const passwordError = password ? passwordProblem(password) : null
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -177,7 +181,7 @@ function CreateAccountForm({ branches, onCreated }: { branches: Branch[]; onCrea
       return
     }
     setPhoneError(null)
-    const password = temporaryPassword()
+    if (passwordProblem(password)) return
     setBusy(true)
     try {
       await adminUsers({
@@ -193,6 +197,7 @@ function CreateAccountForm({ branches, onCreated }: { branches: Branch[]; onCrea
       setPhone('')
       setRole('employee')
       setBranchId('')
+      setPassword(temporaryPassword())
     } catch (err) {
       setError((err as Error).message)
     } finally {
@@ -261,8 +266,34 @@ function CreateAccountForm({ branches, onCreated }: { branches: Branch[]; onCrea
             </select>
           </div>
         )}
+        <div>
+          <label htmlFor="temp-password" className="mb-1.5 block text-sm font-medium text-navy">
+            كلمة المرور المؤقتة
+          </label>
+          <div className="flex gap-2">
+            <input
+              id="temp-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              dir="ltr"
+              autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              aria-invalid={passwordError ? true : undefined}
+              aria-describedby="temp-password-note"
+              className={`block min-h-12 w-full min-w-0 rounded-xl border bg-white px-3.5 font-mono text-base tracking-wider text-navy-900 focus:outline-2 focus:outline-offset-0 focus:outline-navy ${passwordError ? 'border-brand-red' : 'border-navy-100'}`}
+            />
+            <Button type="button" variant="secondary" className="shrink-0" onClick={() => setPassword(temporaryPassword())}>
+              توليد
+            </Button>
+          </div>
+          <p id="temp-password-note" className={`mt-1.5 text-sm ${passwordError ? 'text-brand-red' : 'text-navy/60'}`}>
+            {passwordError ?? 'اكتبها أو اضغط توليد. سيغيّرها صاحب الحساب عند أول دخول'}
+          </p>
+        </div>
         <div className="sm:col-span-2">
-          <Button type="submit" busy={busy} disabled={!name.trim() || !phone}>
+          <Button type="submit" busy={busy} disabled={!name.trim() || !phone || !!passwordProblem(password)}>
             إنشاء الحساب
           </Button>
         </div>

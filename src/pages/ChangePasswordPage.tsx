@@ -1,13 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
-import { Button, Notice, TextField, Wordmark } from '../components/ui'
+import { Button, Notice, PasswordField, Wordmark } from '../components/ui'
 import { adminUsers } from '../lib/adminUsers'
 import { useAuth } from '../lib/auth'
-
-const MIN = 8
+import { MIN_PASSWORD, passwordProblem } from '../lib/password'
 
 export function ChangePasswordPage() {
-  const { profile, refreshProfile, signOut } = useAuth()
+  const { profile, signIn, signOut } = useAuth()
   const navigate = useNavigate()
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -15,23 +14,32 @@ export function ChangePasswordPage() {
   const [busy, setBusy] = useState(false)
 
   const forced = profile?.must_change_password ?? false
-  const tooShort = password.length > 0 && password.length < MIN
+  const problem = password ? passwordProblem(password) : null
   const mismatch = confirm.length > 0 && confirm !== password
+  const ready = !!password && !passwordProblem(password) && password === confirm
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
-    if (password.length < MIN || password !== confirm) return
+    if (!ready || !profile) return
     setError(null)
     setBusy(true)
     try {
       await adminUsers({ action: 'change_password', password })
-      await refreshProfile()
-      navigate('/', { replace: true })
     } catch (err) {
       setError((err as Error).message)
-    } finally {
       setBusy(false)
+      return
     }
+    // Changing the password ends every session on the server, this one included.
+    // Sign in again with the new password: it keeps the user in the app and proves
+    // the new password works.
+    const message = await signIn(profile.phone, password)
+    setBusy(false)
+    if (message) {
+      setError(`تم حفظ كلمة المرور، لكن تعذّر الدخول بها: ${message}`)
+      return
+    }
+    navigate('/', { replace: true })
   }
 
   return (
@@ -59,34 +67,25 @@ export function ChangePasswordPage() {
 
           {error && <Notice>{error}</Notice>}
 
-          <TextField
+          <PasswordField
             label="كلمة المرور الجديدة"
             name="new-password"
-            type="password"
             autoComplete="new-password"
-            dir="ltr"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            hint={`${MIN} أحرف على الأقل`}
-            error={tooShort ? `${MIN} أحرف على الأقل` : null}
+            hint={`${MIN_PASSWORD} أحرف على الأقل، بالإنجليزية: حروف وأرقام ورموز`}
+            error={problem}
           />
-          <TextField
+          <PasswordField
             label="أعد كتابة كلمة المرور"
             name="confirm-password"
-            type="password"
             autoComplete="new-password"
-            dir="ltr"
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
             error={mismatch ? 'كلمتا المرور غير متطابقتين' : null}
           />
 
-          <Button
-            type="submit"
-            busy={busy}
-            disabled={password.length < MIN || password !== confirm}
-            className="w-full"
-          >
+          <Button type="submit" busy={busy} disabled={!ready} className="w-full">
             حفظ كلمة المرور
           </Button>
           {forced ? (

@@ -67,7 +67,8 @@ Deno.serve(async (req) => {
   // ---- any user: choose own password ---------------------------------------
   if (action === 'change_password') {
     const password = String(body.password ?? '')
-    if (password.length < MIN_PASSWORD) return fail(`كلمة المرور يجب ألا تقل عن ${MIN_PASSWORD} أحرف`)
+    const bad = passwordProblem(password)
+    if (bad) return fail(bad)
     const { error } = await service.auth.admin.updateUserById(caller.id, { password })
     if (error) return fail(translateAuthError(error.message))
     const { error: pErr } = await service.from('profiles').update({ must_change_password: false }).eq('id', caller.id)
@@ -86,7 +87,8 @@ Deno.serve(async (req) => {
     const password = String(body.password ?? '')
     if (!full_name) return fail('الاسم مطلوب')
     if (!PHONE_RE.test(phone)) return fail('رقم الموبايل يجب أن يكون 11 رقماً ويبدأ بـ 01')
-    if (password.length < MIN_PASSWORD) return fail(`كلمة المرور المؤقتة يجب ألا تقل عن ${MIN_PASSWORD} أحرف`)
+    const bad = passwordProblem(password)
+    if (bad) return fail(bad)
 
     const { data: created, error } = await service.auth.admin.createUser({
       email: `${phone}@${LOGIN_EMAIL_DOMAIN}`,
@@ -118,7 +120,8 @@ Deno.serve(async (req) => {
 
   if (action === 'reset_password') {
     const password = String(body.password ?? '')
-    if (password.length < MIN_PASSWORD) return fail(`كلمة المرور المؤقتة يجب ألا تقل عن ${MIN_PASSWORD} أحرف`)
+    const bad = passwordProblem(password)
+    if (bad) return fail(bad)
     const { data: rows, error: pErr } = await asCaller
       .from('profiles')
       .update({ must_change_password: true })
@@ -155,6 +158,16 @@ Deno.serve(async (req) => {
 function normalizePhone(input: string): string {
   const western = input.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
   return western.replace(/\D/g, '').replace(/^20(?=1)/, '0')
+}
+
+// Same rules as src/lib/password.ts: printable ASCII, no spaces, at least MIN_PASSWORD.
+function passwordProblem(password: string): string | null {
+  if (/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(password))
+    return 'كلمة المرور فيها حروف عربية. حوّل لوحة المفاتيح إلى الإنجليزية'
+  if (/\s/.test(password)) return 'كلمة المرور لا تحتوي على مسافات'
+  if (!/^[\x21-\x7E]*$/.test(password)) return 'استخدم حروفاً إنجليزية وأرقاماً ورموزاً فقط'
+  if (password.length < MIN_PASSWORD) return `كلمة المرور يجب ألا تقل عن ${MIN_PASSWORD} أحرف`
+  return null
 }
 
 function translateAuthError(message: string): string {

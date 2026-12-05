@@ -136,6 +136,7 @@ Employee statement · balances of all employees · spend by category / client / 
 
 ### Decided (Dec 5, 2026, with the developer)
 - **Login:** phone number + password. Supabase Auth uses an internal email `<phone>@prime.local` (no SMS cost); "Confirm email" must be off. Admins create accounts and reset passwords via an Edge Function with the service role.
+- **Accounts (built Dec 5, 2026):** Edge Function `admin-users` (create, reset password, deactivate/reactivate = profile flag + Auth ban, change own password). New and reset accounts get a temporary password and `profiles.must_change_password = true`; the app forces a new password before anything else. The first admin is created by hand (see README).
 - **Editing:** an employee can edit or cancel their own expense **while it is pending**. After review, or once the period is closed, it is locked. Tasks stay editable until the period closes. To correct an approved expense: cancel it (reason required) and enter it again.
 - **Opening balance** is a transaction of type `opening` (signed amount), recorded by an admin.
 - **No self-recording:** an admin cannot record a top-up/refund/opening into their own account, review their own expenses, or close their own period.

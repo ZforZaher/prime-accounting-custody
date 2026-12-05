@@ -20,6 +20,24 @@ npm run dev
 | `npm run lint` | oxlint |
 | `npm run test:db` | Run all migrations on in-memory Postgres and test RLS per role |
 
+## Accounts
+
+There is no sign-up. Admins create accounts in the app (الحسابات), through the
+`admin-users` Edge Function (`supabase/functions/admin-users`). Each account gets a
+temporary password and must choose its own at first login.
+
+**First admin (one time only).** Nobody can create accounts in the app until one admin exists:
+
+1. Supabase dashboard → Authentication → Users → Add user → Create new user.
+   Email `01XXXXXXXXX@prime.local` (the admin's mobile number), a temporary password,
+   tick **Auto Confirm User**.
+2. Add the profile in the SQL editor:
+   ```sql
+   insert into public.profiles (id, full_name, phone, role)
+   select id, 'الاسم', '01XXXXXXXXX', 'admin' from auth.users where email = '01XXXXXXXXX@prime.local';
+   ```
+3. Log in to the app with the mobile number and temporary password, and choose a new password.
+
 ## Layout
 
 - `src/` — React app (Arabic, RTL). `src/lib/money.ts` (integer piasters, never floats), `src/lib/dates.ts` (Cairo dates).

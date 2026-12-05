@@ -14,8 +14,14 @@ export const supabase = createClient(url ?? 'http://localhost', key ?? 'missing'
 // Employees log in with a phone number + password. Supabase Auth uses an
 // internal email derived from the phone; employees never see it.
 export const LOGIN_EMAIL_DOMAIN = 'prime.local'
+export const PHONE_RE = /^01[0-9]{9}$/
+
+/** Accept Arabic-Indic digits, spaces and a +20 prefix: "+20 10 1234 5678" → "01012345678". */
+export function normalizePhone(input: string): string {
+  const western = input.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+  return western.replace(/\D/g, '').replace(/^20(?=1)/, '0')
+}
 
 export function phoneToLoginEmail(phone: string): string {
-  const digits = phone.replace(/\D/g, '').replace(/^20/, '0') // +20 10… → 010…
-  return `${digits}@${LOGIN_EMAIL_DOMAIN}`
+  return `${normalizePhone(phone)}@${LOGIN_EMAIL_DOMAIN}`
 }
